@@ -8,7 +8,7 @@ import json
 import logging
 import math
 
-from . import probe
+from . import manual_probe, probe
 from .danger_options import get_danger_options
 
 PROFILE_VERSION = 1
@@ -489,6 +489,7 @@ class BedMeshCalibrate:
         self._init_mesh_config(config)
         self._generate_points(config.error)
         self._profile_name = "default"
+        self._save_profile = True
         self.probe_helper = probe.ProbePointsHelper(
             config,
             self.probe_finalize,
@@ -1001,9 +1002,13 @@ class BedMeshCalibrate:
     cmd_BED_MESH_CALIBRATE_help = "Perform Mesh Bed Leveling"
 
     def cmd_BED_MESH_CALIBRATE(self, gcmd):
-        self._profile_name = gcmd.get("PROFILE", "default")
-        if not self._profile_name.strip():
+        profile_name = gcmd.get("PROFILE", "default")
+        if not profile_name.strip():
             raise gcmd.error("Value for parameter 'PROFILE' must be specified")
+        save_profile = gcmd.get_int("SAVE", 1, minval=0, maxval=1)
+        manual_probe.verify_no_manual_probe(self.printer)
+        self._profile_name = profile_name
+        self._save_profile = bool(save_profile)
         self.bedmesh.set_mesh(None)
         self.update_config(gcmd)
         self.probe_helper.start_probe(gcmd)
@@ -1143,7 +1148,7 @@ class BedMeshCalibrate:
             z_mesh.set_zero_reference(*self.zero_ref_pos)
         self.bedmesh.set_mesh(z_mesh)
         self.gcode.respond_info("Mesh Bed Leveling Complete")
-        if self._profile_name is not None:
+        if self._save_profile and self._profile_name is not None:
             self.bedmesh.save_profile(self._profile_name)
 
     def _dump_points(self, probed_pts, corrected_pts, offsets):
