@@ -425,8 +425,9 @@ adaptive bed meshes and attempting print moves outside of the meshed area.
 
 ### Calibration
 
-`BED_MESH_CALIBRATE PROFILE=<name> METHOD=[manual | automatic] [<probe_parameter>=<value>]
- [<mesh_parameter>=<value>] [ADAPTIVE=[0|1] [ADAPTIVE_MARGIN=<value>]`\
+`BED_MESH_CALIBRATE [PROFILE=<name>] [SAVE=<0|1>] [METHOD=<manual|automatic>]
+[<probe_parameter>=<value>] [<mesh_parameter>=<value>]
+[ADAPTIVE=<0|1>] [ADAPTIVE_MARGIN=<value>]`\
 _Default Profile:  default_\
 _Default Method:  automatic if a probe is detected, otherwise manual_ \
 _Default Adaptive: 0_ \
@@ -434,10 +435,14 @@ _Default Adaptive Margin: 0_
 
 Initiates the probing procedure for Bed Mesh Calibration.
 
-The mesh will be saved into a profile specified by the `PROFILE` parameter,
-or `default` if unspecified. If `METHOD=manual` is selected then manual probing
-will occur.  When switching between automatic and manual probing the generated
-mesh points will automatically be adjusted.
+Full meshes are saved to the profile specified by `PROFILE` (default `default`).
+Use `SAVE=0` to apply a full mesh without saving a profile or staging changes
+for `SAVE_CONFIG`. `SAVE` defaults to `1`. Adaptive meshes always skip
+automatic profile saving.
+
+If `METHOD=manual` is selected then manual probing will occur. When switching
+between automatic and manual probing the generated mesh points will
+automatically be adjusted.
 
 It is possible to specify mesh parameters to modify the probed area.  The
 following parameters are available:
@@ -471,8 +476,7 @@ to write the profile to printer.cfg.
 
 Profiles can be loaded by executing `BED_MESH_PROFILE LOAD=<name>`.
 
-It should be noted that each time a BED_MESH_CALIBRATE occurs, the current
-state is automatically saved to the _default_ profile. The _default_ profile can be removed as follows:
+The _default_ profile can be removed as follows:
 
 `BED_MESH_PROFILE REMOVE=default`
 
