@@ -8,7 +8,7 @@ import json
 import logging
 import math
 
-from . import manual_probe, probe
+from . import probe
 from .danger_options import get_danger_options
 
 PROFILE_VERSION = 1
@@ -1002,13 +1002,10 @@ class BedMeshCalibrate:
     cmd_BED_MESH_CALIBRATE_help = "Perform Mesh Bed Leveling"
 
     def cmd_BED_MESH_CALIBRATE(self, gcmd):
-        profile_name = gcmd.get("PROFILE", "default")
-        if not profile_name.strip():
+        self._profile_name = gcmd.get("PROFILE", "default")
+        if not self._profile_name.strip():
             raise gcmd.error("Value for parameter 'PROFILE' must be specified")
-        save_profile = gcmd.get_int("SAVE", 1, minval=0, maxval=1)
-        manual_probe.verify_no_manual_probe(self.printer)
-        self._profile_name = profile_name
-        self._save_profile = bool(save_profile)
+        self._save_profile = bool(gcmd.get_int("SAVE", 1, minval=0, maxval=1))
         self.bedmesh.set_mesh(None)
         self.update_config(gcmd)
         self.probe_helper.start_probe(gcmd)
