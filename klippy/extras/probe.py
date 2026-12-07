@@ -387,31 +387,28 @@ class PrinterProbe:
         )
         # Register PROBE/QUERY_PROBE commands
         self.gcode = self.printer.lookup_object("gcode")
-        self.gcode.register_command(
-            self.command_prefix + "PROBE",
-            self.cmd_PROBE,
-            desc=self.cmd_PROBE_help,
-        )
-        self.gcode.register_command(
-            self.command_prefix + "QUERY_PROBE",
-            self.cmd_QUERY_PROBE,
-            desc=self.cmd_QUERY_PROBE_help,
-        )
-        self.gcode.register_command(
-            self.command_prefix + "PROBE_CALIBRATE",
-            self.cmd_PROBE_CALIBRATE,
-            desc=self.cmd_PROBE_CALIBRATE_help,
-        )
-        self.gcode.register_command(
-            self.command_prefix + "PROBE_ACCURACY",
-            self.cmd_PROBE_ACCURACY,
-            desc=self.cmd_PROBE_ACCURACY_help,
-        )
-        self.gcode.register_command(
-            self.command_prefix + "Z_OFFSET_APPLY_PROBE",
-            self.cmd_Z_OFFSET_APPLY_PROBE,
-            desc=self.cmd_Z_OFFSET_APPLY_PROBE_help,
-        )
+        probe_name = self.name.split()[-1]
+        for command in (
+            "PROBE",
+            "QUERY_PROBE",
+            "PROBE_CALIBRATE",
+            "PROBE_ACCURACY",
+            "Z_OFFSET_APPLY_PROBE",
+        ):
+            handler = getattr(self, "cmd_" + command)
+            desc = getattr(self, "cmd_" + command + "_help")
+            self.gcode.register_mux_command(
+                command, "PROBE", probe_name, handler, desc=desc
+            )
+            if not self.command_prefix:
+                self.gcode.register_mux_command(
+                    command, "PROBE", None, handler, desc=desc
+                )
+            else:
+                # Preserve the secondary load cell's existing command aliases.
+                self.gcode.register_command(
+                    self.command_prefix + command, handler, desc=desc
+                )
 
     def _handle_homing_move_begin(self, hmove):
         if self.mcu_probe in hmove.get_mcu_endstops():
