@@ -371,14 +371,41 @@ Using this endpoint may increase Klipper's system load.
 
 A request may look like:
 `{"id": 123, "method":"load_cell/dump_force",
-"params": {"sensor": "load_cell", "response_template": {}}}`
+"params": {"load_cell": "load_cell_probe", "response_template": {}}}`
 and might return:
-`{"id": 123,"result":{"header":["time", "force (g)", "counts", "tare_counts"]}}`
+`{"id": 123,"result":{"header":["time", "force (g)", "counts", "tare_counts", "channel-0 force (g)", "channel-0 counts"]}}`
 and might later produce asynchronous messages such as:
-`{"params":{"data":[[3292.432935, 40.65, 562534, -234467]]}}`
+`{"params":{"data":[[3292.432935, 40.65, 562534, -234467, 40.65, 562534]],
+"errors":0,"overflows":0}}`
 
 The "header" field in the initial query response is used to describe
 the fields found in later "data" responses.
+
+The "errors" and "overflows" are the number that occurred while producing that
+message (which may have an empty "data" list).
+
+To record the stream, run this client on the Klipper host:
+
+```
+python3 scripts/capture_load_cell.py /path/to/klippy.sock /tmp/z-home
+```
+
+Replace the socket path with the path passed to Klippy's `-a` option. Wait for
+`Recording`, start Z homing from the printer UI, and press Ctrl+C after the
+failure. The client sends no motion commands. It writes `/tmp/z-home.csv` with
+the sample timestamps, summed force, ADC counts, tare counts, and each channel's
+force and counts. It also writes `/tmp/z-home.jsonl` with the API messages,
+including error and overflow counts and wall-clock receipt timestamps. Existing
+captures are not overwritten.
+
+The default load cell name is `load_cell_probe`. For a section such as
+`[load_cell bed]`, add `--load-cell bed`. Add `--duration 60` to stop after
+60 seconds instead of waiting for Ctrl+C.
+
+The CSV timestamps are Klipper print times. Force values are computed from the
+ADC samples; they do not include the MCU probe filter's output or an exact
+trigger marker. Use the sample timestamps, rather than API receipt timestamps,
+when plotting the waveform, since messages contain batches of samples.
 
 ### load_cell_probe/dump_taps
 
