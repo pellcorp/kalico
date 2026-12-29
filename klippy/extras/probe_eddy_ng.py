@@ -615,12 +615,14 @@ class ProbeEddy:
             self.cmd_TEST_DRIVE_CURRENT,
             "Test a drive current.",
         )
-        gcode.register_command("Z_OFFSET_APPLY_PROBE", None)
-        gcode.register_command(
-            "Z_OFFSET_APPLY_PROBE",
-            self.cmd_Z_OFFSET_APPLY_PROBE,
-            "Apply the current G-Code Z offset to tap_adjust_z",
-        )
+        for probe_name in (self._name, None):
+            gcode.register_mux_command(
+                "Z_OFFSET_APPLY_PROBE",
+                "PROBE",
+                probe_name,
+                self.cmd_Z_OFFSET_APPLY_PROBE,
+                desc="Apply the current G-Code Z offset to tap_adjust_z",
+            )
 
         # some handy aliases while I'm debugging things to save my fingers
         gcode.register_command(
