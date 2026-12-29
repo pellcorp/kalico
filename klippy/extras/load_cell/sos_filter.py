@@ -5,6 +5,7 @@
 # This file may be distributed under the terms of the GNU GPLv3 license.
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 from typing import Optional, Union
 
@@ -47,6 +48,13 @@ class DigitalFilter:
         # an empty filter can be created without SciPi/numpy
         if not (highpass or lowpass or notches):
             return
+        # SciPy does not exist for every printer's processor. The drift filter
+        # is the one that stops false triggers, so it does without.
+        if highpass and not (lowpass or notches):
+            section, state = self._butter_highpass(highpass, highpass_order)
+            self.filter_sections.append(section)
+            self.initial_state = [state]
+            return
         try:
             import scipy.signal as signal
         except:
@@ -63,6 +71,20 @@ class DigitalFilter:
             self.filter_sections.append(self._notch(notch_freq, notch_quality))
         if len(self.filter_sections) > 0:
             self.initial_state = signal.sosfilt_zi(self.filter_sections)
+
+    # First or second order Butterworth highpass by bilinear transform, the
+    # same section and initial state that SciPy's butter() and sosfilt_zi() give
+    def _butter_highpass(self, frequency: float, order: int):
+        k = math.tan(math.pi * frequency / self.sample_frequency)
+        if order == 1:
+            b0 = 1.0 / (1.0 + k)
+            return [b0, -b0, 0.0, 1.0, (k - 1.0) * b0, 0.0], [-b0, 0.0]
+        if order != 2:
+            raise ValueError("highpass order must be 1 or 2, not %i" % (order,))
+        b0 = 1.0 / (1.0 + math.sqrt(2.0) * k + k * k)
+        a1 = 2.0 * (k * k - 1.0) * b0
+        a2 = (1.0 - math.sqrt(2.0) * k + k * k) * b0
+        return [b0, -2.0 * b0, b0, 1.0, a1, a2], [-b0, b0]
 
     def _butter(self, frequency: float, btype, order: int):
         import scipy.signal as signal
