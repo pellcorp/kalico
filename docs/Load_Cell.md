@@ -181,7 +181,7 @@ z_offset: 0.0
 
 - `drift_filter_cutoff_frequency: 0.5`\
   _Default Value: None (disabled)_\
-  Cutoff frequency in Hz for the continuous tare drift filter. Enables a filter on the MCU to track drift from bowden tubes and drag chains. Requires [SciPy](#installing-scipy). Setting this value too high can delay probe triggering and increase force on the toolhead.
+  Cutoff frequency in Hz for the continuous tare drift filter. Enables a filter on the MCU to track drift from bowden tubes and drag chains. Setting this value too high can delay probe triggering and increase force on the toolhead.
 
 - `z_offset: 0.0`\
   _Required_\
@@ -348,7 +348,7 @@ Load cell probes support a filter on the MCU that compensates for drift from ext
 
 #### Installing SciPy
 
-The filter is off by default. The [SciPy](https://scipy.org/) library is required to compute the filter coefficients from configuration values. It needs to be installed in the klipper virtual environment. Usually: 
+The filter is off by default. The drift filter (`drift_filter_cutoff_frequency`) works without extra libraries when it is the only filter in use. The buzz and notch filters require the [SciPy](https://scipy.org/) library to compute the filter coefficients from configuration values. It needs to be installed in the klipper virtual environment. Usually: 
 
 ```bash
 ~/klippy-env/bin/pip install scipy
